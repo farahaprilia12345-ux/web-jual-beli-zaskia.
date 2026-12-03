@@ -1,0 +1,1735 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KieysPastry Bakery</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body{background:#f8f2e9;color:#a3004f;font-family:Arial,sans-serif}
+.btn{background:#ffbeda;color:white;padding:10px 16px;border-radius:10px}
+.btn:hover{background:#5d003a}
+.card{background:white;border-radius:16px;padding:16px;box-shadow:0 3px 12px #0000000c}
+input,select,textarea{border:1px solid #dbcbb9;padding:10px;border-radius:9px;width:100%;margin:5px 0 12px;background:white}
+.tab{padding:10px;border-radius:8px;background:#eadccd;cursor:pointer}
+.tab.active{background:#7d002c;color:white}
+.hidden{display:none!important}
+img{object-fit:cover}
+</style>
+</head>
+<body>
+
+<header class="bg-[#79543c] text-white p-4 flex justify-between items-center">
+ <div>
+  <h1 class="text-2xl font-bold">🥐 KieysPastry</h1>
+  <p class="text-xs text-[#f1dfc9]">Fresh Bakery Every Day</p>
+ </div>
+ <div class="flex gap-2 items-center">
+  <span id="userLabel" class="text-sm"></span>
+  <button id="logoutBtn" onclick="logout()" class="hidden bg-white text-[#79543c] px-3 py-2 rounded-lg">Logout</button>
+ </div>
+</header>
+
+<main class="max-w-7xl mx-auto p-4">
+
+<!-- LOGIN -->
+<section id="loginPage" class="max-w-md mx-auto mt-12 card">
+ <h2 class="text-2xl font-bold text-center mb-2">Selamat Datang!</h2>
+ <p class="text-center text-sm mb-5">Login ke KieysPastry</p>
+ <label>Email</label>
+ <input id="loginEmail" type="email" placeholder="Masukkan email">
+ <label>Password</label>
+ <input id="loginPassword" type="password" placeholder="Masukkan password">
+ <button class="btn w-full" onclick="login()">Login</button>
+ <p id="loginError" class="text-red-600 text-sm mt-3"></p>
+ <div class="bg-[#f8f2e9] p-3 rounded-lg mt-4 text-sm">
+  <b>Akun Demo:</b><br>
+  Admin: admin@kieys.com / admin123<br>
+  Customer: customer@gmail.com / 123456
+ </div>
+</section>
+
+<!-- CUSTOMER -->
+<section id="customerPage" class="hidden">
+
+ <div class="rounded-2xl p-7 my-5 text-white bg-[#79543c]">
+  <h2 class="text-3xl font-bold">Welcome to KieysPastry!</h2>
+  <p class="mt-2">Nikmati berbagai pilihan roti fresh dan lezat setiap hari.</p>
+ </div>
+
+ <div class="flex flex-wrap gap-2 mb-5">
+  <input id="search" placeholder="Cari nama roti..." oninput="renderProducts()" class="flex-1">
+  <select id="filter" onchange="renderProducts()" class="w-auto">
+   <option value="Semua">Semua Kategori</option>
+   <option value="Roti Manis">Roti Manis</option>
+   <option value="Pastry">Pastry</option>
+   <option value="Cake">Cake</option>
+  </select>
+  <button class="btn" onclick="showCart()">🛒 Keranjang (<span id="cartCount">0</span>)</button>
+  <button class="tab" onclick="showMyOrders()">Pesanan Saya</button>
+ </div>
+
+ <div id="productList" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+
+ <section id="cartSection" class="hidden card mt-6">
+  <h2 class="text-xl font-bold mb-4">🛒 Keranjang Belanja</h2>
+  <div id="cartItems"></div>
+  <h3 class="font-bold my-4">Total: <span id="cartTotal">Rp0</span></h3>
+  <button class="btn" onclick="checkout()">Checkout Sekarang</button>
+  <button class="tab" onclick="hideSections()">Tutup</button>
+ </section>
+
+ <section id="checkoutSection" class="hidden card mt-6">
+  <h2 class="text-xl font-bold mb-4">Form Checkout</h2>
+  <label>Nama Lengkap</label>
+  <input id="buyerName" placeholder="Nama penerima">
+  <label>Alamat Lengkap</label>
+  <textarea id="buyerAddress" placeholder="Alamat pengiriman"></textarea>
+  <label>Nomor HP</label>
+  <input id="buyerPhone" placeholder="08xxxxxxxxxx">
+  <label>Metode Pembayaran</label>
+  <select id="payment">
+   <option value="COD">COD (Bayar di Tempat)</option>
+   <option value="Transfer">Transfer Bank</option>
+   <option value="QRIS">QRIS</option>
+  </select>
+  <div id="paymentInfo" class="bg-[#f8f2e9] p-3 rounded-lg text-sm">
+   Pembayaran dilakukan setelah roti diterima.
+  </div>
+  <button class="btn w-full mt-3" onclick="placeOrder()">Pesan Sekarang</button>
+ </section>
+
+ <section id="orderResult" class="hidden card mt-6"></section>
+
+ <section id="myOrders" class="hidden mt-6">
+  <h2 class="text-xl font-bold mb-4">Riwayat Pesanan</h2>
+  <div id="myOrdersList"></div>
+ </section>
+</section>
+
+<!-- ADMIN -->
+<section id="adminPage" class="hidden">
+
+ <div class="my-5">
+  <h2 class="text-3xl font-bold">Dashboard Admin</h2>
+  <p>Selamat datang di panel KieysPastry.</p>
+ </div>
+
+ <div class="flex flex-wrap gap-2 mb-5">
+  <button class="tab active" onclick="adminTab('dashboard',this)">Dashboard</button>
+  <button class="tab" onclick="adminTab('products',this)">Produk</button>
+  <button class="tab" onclick="adminTab('orders',this)">Pesanan</button>
+  <button class="tab" onclick="adminTab('drivers',this)">Driver</button>
+  <button class="tab" onclick="adminTab('customers',this)">Customer</button>
+  <button class="tab" onclick="adminTab('finance',this)">Keuangan</button>
+ </div>
+
+ <!-- DASHBOARD -->
+ <section id="admin-dashboard" class="adminPanel">
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+   <div class="card"><p>Total Produk</p><h2 id="statProducts" class="text-2xl font-bold">0</h2></div>
+   <div class="card"><p>Total Pesanan</p><h2 id="statOrders" class="text-2xl font-bold">0</h2></div>
+   <div class="card"><p>Customer</p><h2 id="statCustomers" class="text-2xl font-bold">0</h2></div>
+   <div class="card"><p>Driver</p><h2 id="statDrivers" class="text-2xl font-bold">0</h2></div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-5">
+   <div class="card"><p>Total Penghasilan</p><h2 id="dashIncome" class="text-xl font-bold text-green-700">Rp0</h2></div>
+   <div class="card"><p>Total Pengeluaran</p><h2 id="dashExpense" class="text-xl font-bold">Rp0</h2></div>
+   <div class="card"><p>Laba Bersih</p><h2 id="dashProfit" class="text-xl font-bold">Rp0</h2></div>
+  </div>
+
+  <div class="card mt-5">
+   <h3 class="font-bold text-xl mb-3">Pesanan Terbaru</h3>
+   <div id="recentOrders"></div>
+  </div>
+ </section>
+
+ <!-- PRODUK -->
+ <section id="admin-products" class="adminPanel hidden">
+  <div class="card">
+   <h2 class="text-xl font-bold mb-3">Kelola Produk</h2>
+   <label>Nama Roti</label>
+   <input id="prodName" placeholder="Nama roti">
+   <label>Deskripsi Roti</label>
+   <textarea id="prodDescription" placeholder="Deskripsi rasa, tekstur, dan bahan roti"></textarea>
+   <label>Harga</label>
+   <input id="prodPrice" type="number" placeholder="Harga (Rp)">
+   <label>Stok</label>
+   <input id="prodStock" type="number" placeholder="Stok">
+   <label>Kategori</label>
+   <select id="prodCategory">
+    <option>Roti Manis</option>
+    <option>Pastry</option>
+    <option>Cake</option>
+   </select>
+   <label>Link Foto</label>
+   <input id="prodFoto" placeholder="Masukkan URL foto">
+   <label>Tanggal Expired</label>
+   <input id="prodExp" type="date">
+   <button class="btn" onclick="saveProduct()">Simpan Produk</button>
+   <button class="tab" onclick="cancelProductEdit()">Batal Edit</button>
+  </div>
+  <div id="adminProductList" class="grid md:grid-cols-3 gap-3 mt-4"></div>
+ </section>
+
+ <!-- PESANAN -->
+ <section id="admin-orders" class="adminPanel hidden">
+  <h2 class="text-xl font-bold mb-4">Kelola Pesanan</h2>
+  <div id="adminOrderList" class="space-y-3"></div>
+ </section>
+
+ <!-- DRIVER -->
+ <section id="admin-drivers" class="adminPanel hidden">
+  <div class="card">
+   <h2 class="text-xl font-bold mb-3">Kelola Driver</h2>
+   <input id="driverName" placeholder="Nama driver">
+   <input id="driverPhoto" placeholder="Link foto driver">
+   <input id="driverPhone" placeholder="Nomor HP">
+   <input id="driverPlate" placeholder="Plat motor">
+   <input id="driverRating" type="number" min="1" max="5" step="0.1" placeholder="Rating">
+   <button class="btn" onclick="saveDriver()">Simpan Driver</button>
+   <button class="tab" onclick="cancelDriverEdit()">Batal Edit</button>
+  </div>
+  <div id="driverList" class="grid md:grid-cols-3 gap-3 mt-4"></div>
+ </section>
+
+ <!-- CUSTOMER -->
+ <section id="admin-customers" class="adminPanel hidden">
+  <h2 class="text-xl font-bold mb-4">Data Customer</h2>
+  <div id="customerList"></div>
+ </section>
+
+ <!-- KEUANGAN -->
+ <section id="admin-finance" class="adminPanel hidden">
+  <h2 class="text-2xl font-bold mb-4">💰 Keuangan KieysPastry</h2>
+
+  <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+   <div class="card">
+    <p>Total Pemasukan</p>
+    <h2 id="income" class="text-xl font-bold text-green-700">Rp0</h2>
+   </div>
+   <div class="card">
+    <p>Total Pengeluaran</p>
+    <h2 id="expenseTotal" class="text-xl font-bold">Rp0</h2>
+   </div>
+   <div class="card">
+    <p>Laba Bersih</p>
+    <h2 id="profit" class="text-xl font-bold text-blue-700">Rp0</h2>
+   </div>
+  </div>
+
+  <!-- PENGHASILAN PERIODE -->
+  <div class="card mt-5">
+   <h3 class="font-bold text-xl mb-3">📊 Penghasilan Berdasarkan Periode</h3>
+   <div id="incomePeriods"></div>
+  </div>
+
+  <!-- RIWAYAT PEMASUKAN -->
+  <div class="card mt-5">
+   <h3 class="font-bold text-xl mb-3">💵 Riwayat Pemasukan</h3>
+   <div id="incomeList"></div>
+  </div>
+
+  <!-- PENGELUARAN -->
+  <div class="card mt-5">
+   <h3 class="font-bold mb-3">Tambah Pengeluaran</h3>
+   <input id="expenseName" placeholder="Keterangan pengeluaran">
+   <input id="expenseAmount" type="number" placeholder="Nominal (Rp)">
+   <button class="btn" onclick="addExpense()">Tambah Pengeluaran</button>
+  </div>
+
+  <!-- GRAFIK -->
+  <div class="card mt-5">
+   <h3 class="font-bold mb-3">Grafik Keuangan</h3>
+   <div class="flex items-end gap-8 h-48 border-b border-l p-3" id="financeChart"></div>
+  </div>
+
+  <!-- TABEL PENGELUARAN -->
+  <div class="card mt-5">
+   <h3 class="font-bold mb-3">Riwayat Pengeluaran</h3>
+   <div id="expenseList"></div>
+  </div>
+
+ </section>
+</section>
+
+</main>
+
+<footer class="bg-[#79543c] text-white text-center p-5 mt-12">
+ <h2 class="font-bold">KieysPastry 🥐</h2>
+ <p class="text-sm">Fresh Bakery Every Day</p>
+ <p class="text-xs mt-2">© 2026 KieysPastry</p>
+</footer>
+
+<script>
+
+// ==========================================
+// 1. DATA PRODUK
+// GANTI FOTO DAN DESKRIPSI DI SINI
+// ==========================================
+
+const products = [
+{
+ id:1,
+ nama:"Croissant Butter",
+ kategori:"Pastry",
+ harga:99000,
+ stok:20,
+ exp:"2026-12-10",
+ deskripsi:"Croissant renyah berlapis dengan aroma butter harum dan tekstur lembut di dalam.",
+ foto:"croissant.jpg"
+}, // <-- GANTI FOTO DISINI
+
+{
+ id:2,
+ nama:"LOTUSCC",
+ kategori:"Roti Manis",
+ harga:12000,
+ stok:25,
+ exp:"2026-12-10",
+ deskripsi:"Roti lembut dengan isian cokelat manis yang lumer dan lezat.",
+ foto:"lotus.jpg"
+}, // <-- GANTI FOTO DISINI
+
+{
+ id:3,
+ nama:"Donat Glaze",
+ kategori:"Roti Manis",
+ harga:10000,
+ stok:30,
+ exp:"2026-12-10",
+ deskripsi:"Donat empuk dengan lapisan glaze manis yang menggugah selera.",
+ foto:"https://images.unsplash.com/photo-1551024506-0bccd828d307?w=500"
+}, // <-- GANTI FOTO DISINI
+
+{
+ id:4,
+ nama:"Bomboloniw Cake",
+ kategori:"Cake",
+ harga:45000,
+ stok:10,
+ exp:"2026-12-06",
+ deskripsi:"Cake lembut dengan perpaduan krim dan rasa strawberry yang segar.",
+ foto:"bomboloni.jpg"
+}, // <-- GANTI FOTO DISINI
+
+{
+ id:5,
+ nama:"Cromboloni Pastry",
+ kategori:"Pastry",
+ harga:20000,
+ stok:15,
+ exp:"2026-12-10",
+ deskripsi:"Pastry berlapis dengan tekstur renyah dan rasa buttery.",
+ foto:"cromboloni.jpg"
+}, // <-- GANTI FOTO DISINI
+
+{
+ id:6,
+ nama:"Pizza",
+ kategori:"Roti Manis",
+ harga:15000,
+ stok:18,
+ exp:"2026-12-10",
+ deskripsi:"Roti empuk dengan topping keju gurih dan aroma yang menggoda.",
+ foto:"pitja.jpg"
+} // <-- GANTI FOTO DISINI
+];
+
+// ==========================================
+// 2. DATA DRIVER
+// ==========================================
+
+const drivers = [
+{
+ id:1,
+ nama:"Budi Santoso",
+ foto:"https://i.pravatar.cc/300?img=12",
+ hp:"081234567801",
+ plat:"BE 1234 XY",
+ rating:4.9
+},
+{
+ id:2,
+ nama:"Andi Pratama",
+ foto:"https://i.pravatar.cc/300?img=13",
+ hp:"081234567802",
+ plat:"N 2345 AB",
+ rating:4.8
+},
+{
+ id:3,
+ nama:"Rizky Saputra",
+ foto:"https://i.pravatar.cc/300?img=14",
+ hp:"081234567803",
+ plat:"N 3456 CD",
+ rating:4.9
+},
+{
+ id:4,
+ nama:"Doni Wijaya",
+ foto:"https://i.pravatar.cc/300?img=15",
+ hp:"081234567804",
+ plat:"N 4567 EF",
+ rating:4.7
+}
+];
+
+// ==========================================
+// 3. PENYIMPANAN DATA DEMO
+// Produk dan driver tetap menggunakan array.
+// LocalStorage hanya untuk transaksi, customer,
+// dan pengeluaran.
+// ==========================================
+
+const $=id=>document.getElementById(id);
+
+const rupiah=n=>"Rp"+Number(n||0).toLocaleString("id-ID");
+
+const read=(key,def)=>{
+ try{return JSON.parse(localStorage.getItem(key))??def}
+ catch{return def}
+};
+
+const save=(key,value)=>{
+ localStorage.setItem(key,JSON.stringify(value));
+};
+
+let orders=read("kp_orders",[]);
+let expenses=read("kp_expenses",[]);
+let customers=read("kp_customers",[
+ {nama:"Customer Demo",email:"customer@gmail.com",hp:"",alamat:""}
+]);
+
+let cart=[];
+let currentUser=null;
+let editingProduct=null;
+let editingDriver=null;
+let trackingTimer=null;
+
+// ==========================================
+// 4. FUNGSI KEAMANAN TAMPILAN
+// ==========================================
+
+function safe(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#39;"
+ }[c]));
+}
+
+function photo(url){
+ return safe(url||"https://placehold.co/400x300?text=Bakery");
+}
+
+// ==========================================
+// 5. LOGIN
+// ==========================================
+
+function login(){
+
+ const email=$("loginEmail").value.trim();
+ const pass=$("loginPassword").value;
+
+ if(email==="admin@kieys.com"&&pass==="admin123"){
+
+  currentUser={role:"admin",email};
+  openApp();
+
+ }else if(email==="customer@gmail.com"&&pass==="123456"){
+
+  currentUser={
+   role:"customer",
+   email,
+   nama:"Customer Demo"
+  };
+
+  if(!customers.some(c=>c.email===email)){
+   customers.push({
+    nama:"Customer Demo",
+    email,
+    hp:"",
+    alamat:""
+   });
+   save("kp_customers",customers);
+  }
+
+  openApp();
+
+ }else{
+
+  $("loginError").textContent="Email atau password salah!";
+
+ }
+}
+
+function openApp(){
+
+ $("loginPage").classList.add("hidden");
+ $("logoutBtn").classList.remove("hidden");
+ $("userLabel").textContent=currentUser.email;
+
+ if(currentUser.role==="admin"){
+
+  $("adminPage").classList.remove("hidden");
+  $("customerPage").classList.add("hidden");
+  refreshAdmin();
+
+ }else{
+
+  $("customerPage").classList.remove("hidden");
+  $("adminPage").classList.add("hidden");
+  renderProducts();
+
+ }
+}
+
+function logout(){
+
+ clearInterval(trackingTimer);
+ currentUser=null;
+ cart=[];
+
+ $("loginPage").classList.remove("hidden");
+ $("adminPage").classList.add("hidden");
+ $("customerPage").classList.add("hidden");
+ $("logoutBtn").classList.add("hidden");
+ $("userLabel").textContent="";
+ $("loginPassword").value="";
+
+}
+
+// ==========================================
+// 6. KATALOG PRODUK CUSTOMER
+// ==========================================
+
+function renderProducts(){
+
+ const q=$("search").value.toLowerCase();
+ const f=$("filter").value;
+
+ const list=products.filter(p=>
+  p.nama.toLowerCase().includes(q)&&
+  (f==="Semua"||p.kategori===f)
+ );
+
+ $("productList").innerHTML=list.map(p=>`
+
+ <div class="card">
+
+  <img
+   src="${photo(p.foto)}"
+   onerror="this.src='https://placehold.co/400x300?text=Bakery'"
+   class="w-full h-36 rounded-xl mb-3"
+  >
+
+  <h3 class="font-bold text-lg">${safe(p.nama)}</h3>
+
+  <p class="text-xs text-gray-500">${safe(p.kategori)}</p>
+
+  <p class="text-sm text-gray-600 mt-2 mb-3">
+   ${safe(p.deskripsi||"Roti fresh dan lezat dari KieysPastry.")}
+  </p>
+
+  <p class="font-bold mt-2">${rupiah(p.harga)}</p>
+
+  <p class="text-xs mb-3">Stok: ${p.stok}</p>
+
+  <button
+   class="btn w-full"
+   onclick="addCart(${p.id})"
+   ${p.stok<=0?"disabled":""}
+  >
+   Tambah ke Keranjang
+  </button>
+
+ </div>
+
+ `).join("")||"<p>Produk tidak ditemukan.</p>";
+
+}
+
+// ==========================================
+// 7. KERANJANG
+// ==========================================
+
+function addCart(id){
+
+ const p=products.find(x=>x.id===id);
+ const item=cart.find(x=>x.id===id);
+
+ if(item){
+
+  if(item.qty>=p.stok)return alert("Stok tidak mencukupi");
+  item.qty++;
+
+ }else{
+
+  cart.push({id,qty:1});
+
+ }
+
+ updateCart();
+}
+
+function updateCart(){
+
+ $("cartCount").textContent=cart.reduce((a,b)=>a+b.qty,0);
+
+ $("cartItems").innerHTML=cart.map(i=>{
+
+  const p=products.find(x=>x.id===i.id);
+
+  return `
+  <div class="flex justify-between items-center border-b py-3 gap-2">
+
+   <span>${safe(p.nama)} (${i.qty})</span>
+
+   <span>${rupiah(p.harga*i.qty)}</span>
+
+   <div class="flex gap-1">
+    <button class="tab" onclick="changeQty(${i.id},-1)">−</button>
+    <button class="tab" onclick="changeQty(${i.id},1)">+</button>
+    <button class="tab" onclick="removeCart(${i.id})">Hapus</button>
+   </div>
+
+  </div>
+  `;
+
+ }).join("");
+
+ const total=cart.reduce((a,i)=>
+  a+products.find(p=>p.id===i.id).harga*i.qty,0
+ );
+
+ $("cartTotal").textContent=rupiah(total);
+
+}
+
+function changeQty(id,n){
+
+ const item=cart.find(i=>i.id===id);
+ const p=products.find(i=>i.id===id);
+
+ if(n>0&&item.qty>=p.stok){
+  return alert("Stok tidak mencukupi");
+ }
+
+ item.qty+=n;
+
+ if(item.qty<=0)removeCart(id);
+
+ updateCart();
+}
+
+function removeCart(id){
+ cart=cart.filter(i=>i.id!==id);
+ updateCart();
+}
+
+function hideSections(){
+
+ ["cartSection","checkoutSection","orderResult","myOrders"]
+ .forEach(id=>$(id).classList.add("hidden"));
+
+}
+
+function showCart(){
+
+ hideSections();
+ $("cartSection").classList.remove("hidden");
+ updateCart();
+
+}
+
+// ==========================================
+// 8. CHECKOUT
+// ==========================================
+
+function checkout(){
+
+ if(!cart.length)return alert("Keranjang masih kosong!");
+
+ hideSections();
+
+ $("checkoutSection").classList.remove("hidden");
+
+ $("buyerName").value=currentUser.nama||"";
+
+ const c=customers.find(c=>c.email===currentUser.email);
+
+ $("buyerPhone").value=c?.hp||"";
+ $("buyerAddress").value=c?.alamat||"";
+
+}
+
+$("payment").addEventListener("change",()=>{
+
+ const method=$("payment").value;
+
+ $("paymentInfo").textContent=
+ method==="COD"?
+ "Pembayaran dilakukan kepada driver ketika pesanan diterima.":
+ method==="Transfer"?
+ "Transfer demo: Bank BCA 123456789 a.n. KieysPastry. Verifikasi masih manual.":
+ "QRIS demo: pembayaran QRIS belum terhubung ke penyedia pembayaran.";
+
+});
+
+function placeOrder(){
+
+ const nama=$("buyerName").value.trim();
+ const alamat=$("buyerAddress").value.trim();
+ const hp=$("buyerPhone").value.trim();
+
+ if(!nama||!alamat||!hp){
+  return alert("Lengkapi semua data checkout!");
+ }
+
+ if(!/^[0-9+ -]{8,16}$/.test(hp)){
+  return alert("Nomor HP tidak valid!");
+ }
+
+ for(const i of cart){
+
+  if(products.find(p=>p.id===i.id).stok<i.qty){
+   return alert("Stok produk tidak mencukupi.");
+  }
+
+ }
+
+ const method=$("payment").value;
+
+ const total=cart.reduce((a,i)=>
+  a+products.find(p=>p.id===i.id).harga*i.qty,0
+ );
+
+ const driver=method==="COD"?
+ drivers[Math.floor(Math.random()*drivers.length)]:null;
+
+ const order={
+
+  id:"KP"+Date.now().toString().slice(-9),
+  email:currentUser.email,
+  nama,
+  alamat,
+  hp,
+
+  items:cart.map(i=>({...i})),
+
+  total,
+  method,
+
+  driverId:driver?.id||null,
+
+  status:"Pesanan Diterima",
+
+  date:new Date().toISOString()
+
+ };
+
+ orders.unshift(order);
+ save("kp_orders",orders);
+
+ const c=customers.find(c=>c.email===currentUser.email);
+
+ if(c){
+  c.nama=nama;
+  c.hp=hp;
+  c.alamat=alamat;
+ }else{
+  customers.push({nama,email:currentUser.email,hp,alamat});
+ }
+
+ save("kp_customers",customers);
+
+ cart.forEach(i=>{
+  products.find(p=>p.id===i.id).stok-=i.qty;
+ });
+
+ cart=[];
+
+ updateCart();
+ hideSections();
+
+ if(method==="COD"){
+  showDriver(order.id);
+ }else{
+  showReceipt(order.id);
+ }
+
+}
+
+// ==========================================
+// 9. STRUK
+// ==========================================
+
+function receiptHTML(o){
+
+ return `
+ <div class="border-2 border-dashed border-[#b69a7d] p-5 rounded-xl">
+
+  <h2 class="text-2xl font-bold text-center">🥐 KieysPastry</h2>
+
+  <p class="text-center text-sm">STRUK PEMESANAN</p>
+
+  <hr class="my-3">
+
+  <p>No: ${safe(o.id)}</p>
+  <p>Nama: ${safe(o.nama)}</p>
+  <p>Alamat: ${safe(o.alamat)}</p>
+  <p>HP: ${safe(o.hp)}</p>
+
+  <p>Tanggal: ${new Date(o.date).toLocaleString("id-ID")}</p>
+
+  <hr class="my-3">
+
+  ${o.items.map(i=>{
+
+   const p=products.find(p=>p.id===i.id);
+
+   return `
+   <div class="flex justify-between">
+    <span>${safe(p?.nama||"Produk")} x ${i.qty}</span>
+    <span>${rupiah((p?.harga||0)*i.qty)}</span>
+   </div>
+   `;
+
+  }).join("")}
+
+  <hr class="my-3">
+
+  <p class="font-bold">Total: ${rupiah(o.total)}</p>
+  <p>Metode: ${safe(o.method)}</p>
+  <p>Status: ${safe(o.status)}</p>
+
+ </div>
+ `;
+
+}
+
+function showReceipt(id){
+
+ const o=orders.find(o=>o.id===id);
+
+ $("orderResult").classList.remove("hidden");
+
+ $("orderResult").innerHTML=`
+ ${receiptHTML(o)}
+ <p class="mt-3 text-sm">
+ Silakan lakukan pembayaran melalui metode yang dipilih.
+ Konfirmasi pembayaran masih manual.
+ </p>
+ <button class="btn mt-4" onclick="showMyOrders()">Lihat Pesanan</button>
+ `;
+
+}
+
+// ==========================================
+// 10. DRIVER COD
+// ==========================================
+
+function showDriver(id){
+
+ const o=orders.find(o=>o.id===id);
+
+ if(!o)return;
+
+ const d=drivers.find(d=>d.id===o.driverId);
+
+ if(!d){
+  $("orderResult").classList.remove("hidden");
+  $("orderResult").innerHTML="<p>Driver belum tersedia. Silakan hubungi admin.</p>";
+  return;
+ }
+
+ $("orderResult").classList.remove("hidden");
+
+ $("orderResult").innerHTML=`
+
+ <div class="text-center mb-4">
+  <div class="text-4xl">🛵</div>
+  <h2 class="text-2xl font-bold">Driver COD Ditugaskan!</h2>
+  <p>Driver sedang menuju ke alamatmu</p>
+ </div>
+
+ <div class="card border border-[#dbcbb9]">
+
+  <img
+   src="${photo(d.foto)}"
+   onerror="this.src='https://placehold.co/300x200?text=Driver'"
+   class="w-28 h-28 rounded-full mx-auto"
+  >
+
+  <h3 class="text-xl font-bold text-center mt-3">${safe(d.nama)}</h3>
+
+  <p class="text-center">⭐ ${d.rating}</p>
+
+  <p class="mt-3">🏍️ Plat Motor: <b>${safe(d.plat)}</b></p>
+
+  <p>📱 No HP: <b>${safe(d.hp)}</b></p>
+
+  <p>⏱️ Estimasi Tiba: <b>20–30 Menit</b></p>
+
+  <a
+   class="btn block text-center mt-3"
+   href="https://wa.me/${d.hp.replace(/\D/g,"")}"
+   target="_blank"
+   rel="noopener"
+  >
+   Hubungi Driver via WA
+  </a>
+
+ </div>
+
+ <div class="mt-5">
+
+  <h3 class="font-bold text-lg">Status Pengiriman</h3>
+
+  <div id="trackingSteps" class="mt-3 space-y-3"></div>
+
+  <div class="card mt-4">
+
+   <button class="btn w-full" onclick="trackDriver('${o.id}')">
+    📍 Lacak Driver
+   </button>
+
+   <div id="trackingMap" class="hidden mt-4 bg-[#e8e2d6] rounded-xl p-4 overflow-hidden">
+
+    <p class="font-bold">Peta Simulasi Pengiriman</p>
+
+    <div class="relative h-28 mt-3 rounded-lg bg-[#d7dfcb] overflow-hidden">
+
+     <div class="absolute top-1/2 w-full border-t-4 border-dashed border-white"></div>
+
+     <div id="movingMotor" class="absolute top-8 left-0 text-3xl transition-all duration-1000">🏍️</div>
+
+     <div class="absolute right-2 bottom-2">🏠</div>
+
+    </div>
+
+    <p class="text-xs mt-2">Animasi simulasi, bukan posisi GPS langsung.</p>
+
+   </div>
+
+  </div>
+
+ </div>
+
+ <div class="mt-5">${receiptHTML(o)}</div>
+
+ `;
+
+ renderTracking(o);
+
+}
+
+function renderTracking(o){
+
+ const steps=[
+  "Pesanan Diterima",
+  "Roti Disiapkan",
+  "Driver Menuju Lokasi",
+  "Pesanan Sampai"
+ ];
+
+ const idx=steps.indexOf(o.status);
+
+ $("trackingSteps").innerHTML=steps.map((s,i)=>`
+
+ <div class="flex items-center gap-3">
+
+  <div class="w-8 h-8 rounded-full flex items-center justify-center ${
+   i<=idx?"bg-[#79543c] text-white":"bg-gray-200"
+  }">
+   ${i<=idx?"✓":i+1}
+  </div>
+
+  <div class="${i===idx?"font-bold":"text-gray-500"}">
+   ${s}
+  </div>
+
+ </div>
+
+ `).join("");
+
+}
+
+function trackDriver(id){
+
+ const o=orders.find(o=>o.id===id);
+
+ if(!o)return;
+
+ $("trackingMap").classList.remove("hidden");
+
+ let pos=0;
+
+ $("movingMotor").style.left="0%";
+
+ const steps=[
+  "Pesanan Diterima",
+  "Roti Disiapkan",
+  "Driver Menuju Lokasi",
+  "Pesanan Sampai"
+ ];
+
+ clearInterval(trackingTimer);
+
+ trackingTimer=setInterval(()=>{
+
+  if(pos>=3){
+   clearInterval(trackingTimer);
+   return;
+  }
+
+  pos++;
+
+  const order=orders.find(x=>x.id===id);
+
+  if(order){
+
+   order.status=steps[pos];
+
+   save("kp_orders",orders);
+
+   renderTracking(order);
+
+  }
+
+  $("movingMotor").style.left=(pos*30)+"%";
+
+ },5000);
+
+}
+
+// ==========================================
+// 11. PESANAN CUSTOMER
+// ==========================================
+
+function showMyOrders(){
+
+ hideSections();
+
+ $("myOrders").classList.remove("hidden");
+
+ const mine=orders.filter(o=>o.email===currentUser.email);
+
+ $("myOrdersList").innerHTML=mine.map(o=>`
+
+ <div class="card mb-3">
+
+  <h3 class="font-bold">${safe(o.id)}</h3>
+
+  <p>${rupiah(o.total)} · ${safe(o.method)}</p>
+
+  <p>Status: <b>${safe(o.status)}</b></p>
+
+  <button
+   class="tab mt-2"
+   onclick="${
+    o.method==="COD"?
+    `showDriver('${o.id}')`:
+    `showReceipt('${o.id}')`
+   }"
+  >
+   Detail Pesanan
+  </button>
+
+ </div>
+
+ `).join("")||"<p>Belum ada pesanan.</p>";
+
+}
+
+// ==========================================
+// 12. ADMIN NAVIGASI
+// ==========================================
+
+function adminTab(name,btn){
+
+ document.querySelectorAll(".adminPanel").forEach(p=>
+  p.classList.add("hidden")
+ );
+
+ $("admin-"+name).classList.remove("hidden");
+
+ document.querySelectorAll("#adminPage .tab").forEach(b=>
+  b.classList.remove("active")
+ );
+
+ btn.classList.add("active");
+
+ if(name==="dashboard")refreshAdmin();
+ if(name==="products")renderAdminProducts();
+ if(name==="orders")renderAdminOrders();
+ if(name==="drivers")renderDrivers();
+ if(name==="customers")renderCustomers();
+ if(name==="finance")renderFinance();
+
+}
+
+// ==========================================
+// 13. DASHBOARD ADMIN
+// ==========================================
+
+function refreshAdmin(){
+
+ const completed=orders.filter(o=>o.status==="Selesai");
+
+ const income=completed.reduce((a,o)=>a+o.total,0);
+
+ const expense=expenses.reduce((a,e)=>a+e.nominal,0);
+
+ $("statProducts").textContent=products.length;
+ $("statOrders").textContent=orders.length;
+ $("statCustomers").textContent=customers.length;
+ $("statDrivers").textContent=drivers.length;
+
+ $("dashIncome").textContent=rupiah(income);
+ $("dashExpense").textContent=rupiah(expense);
+ $("dashProfit").textContent=rupiah(income-expense);
+
+ $("recentOrders").innerHTML=orders.slice(0,5).map(o=>`
+
+ <div class="border-b py-2">
+
+  ${safe(o.id)} -
+  ${safe(o.nama)} -
+  ${rupiah(o.total)} -
+  ${safe(o.status)}
+
+ </div>
+
+ `).join("")||"Belum ada pesanan.";
+
+}
+
+// ==========================================
+// 14. KELOLA PRODUK ADMIN
+// ==========================================
+
+function saveProduct(){
+
+ const nama=$("prodName").value.trim();
+ const harga=+$("prodPrice").value;
+ const stok=+$("prodStock").value;
+
+ if(!nama||harga<=0||stok<0){
+  return alert("Isi data produk dengan benar.");
+ }
+
+ const p={
+
+  id:editingProduct??Date.now(),
+
+  nama,
+
+  kategori:$("prodCategory").value,
+
+  harga,
+
+  stok,
+
+  foto:$("prodFoto").value.trim()||
+  "https://placehold.co/400x300?text=Bakery",
+
+  deskripsi:$("prodDescription").value.trim(),
+
+  exp:$("prodExp").value
+
+ };
+
+ if(editingProduct){
+
+  const index=products.findIndex(x=>x.id===editingProduct);
+
+  products[index]=p;
+
+ }else{
+
+  products.push(p);
+
+ }
+
+ cancelProductEdit();
+
+ renderAdminProducts();
+
+ alert("Produk berhasil disimpan!");
+
+}
+
+function cancelProductEdit(){
+
+ editingProduct=null;
+
+ [
+ "prodName",
+ "prodDescription",
+ "prodPrice",
+ "prodStock",
+ "prodFoto",
+ "prodExp"
+ ].forEach(id=>$(id).value="");
+
+}
+
+function editProduct(id){
+
+ const p=products.find(x=>x.id===id);
+
+ editingProduct=id;
+
+ $("prodName").value=p.nama;
+ $("prodPrice").value=p.harga;
+ $("prodStock").value=p.stok;
+ $("prodCategory").value=p.kategori;
+ $("prodFoto").value=p.foto;
+ $("prodDescription").value=p.deskripsi||"";
+ $("prodExp").value=p.exp||"";
+
+ window.scrollTo(0,0);
+
+}
+
+function deleteProduct(id){
+
+ if(confirm("Hapus produk ini?")){
+
+  const i=products.findIndex(p=>p.id===id);
+
+  if(i>=0)products.splice(i,1);
+
+  renderAdminProducts();
+
+ }
+
+}
+
+function renderAdminProducts(){
+
+ $("adminProductList").innerHTML=products.map(p=>`
+
+ <div class="card">
+
+  <img
+   src="${photo(p.foto)}"
+   onerror="this.src='https://placehold.co/300x200'"
+   class="w-full h-32 rounded-lg"
+  >
+
+  <b>${safe(p.nama)}</b>
+
+  <p class="text-sm text-gray-600 my-2">${safe(p.deskripsi)}</p>
+
+  <p>${rupiah(p.harga)}</p>
+
+  <p>Stok: ${p.stok}</p>
+
+  <p>Exp: ${safe(p.exp||"-")}</p>
+
+  <button class="tab mt-2" onclick="editProduct(${p.id})">Edit</button>
+
+  <button class="tab mt-2" onclick="deleteProduct(${p.id})">Hapus</button>
+
+ </div>
+
+ `).join("");
+
+}
+
+// ==========================================
+// 15. KELOLA PESANAN ADMIN
+// ==========================================
+
+function renderAdminOrders(){
+
+ $("adminOrderList").innerHTML=orders.map(o=>`
+
+ <div class="card">
+
+  <b>${safe(o.id)} - ${safe(o.nama)}</b>
+
+  <p>${safe(o.alamat)} | ${safe(o.hp)}</p>
+
+  <p>Total: ${rupiah(o.total)} | ${safe(o.method)}</p>
+
+  <p>Status: <b>${safe(o.status)}</b></p>
+
+  ${o.method==="COD"?`
+
+   <label>Pilih Driver</label>
+
+   <select id="driver-${o.id}">
+
+    ${drivers.map(d=>`
+
+     <option value="${d.id}" ${d.id===o.driverId?"selected":""}>
+      ${safe(d.nama)} - ${safe(d.plat)}
+     </option>
+
+    `).join("")}
+
+   </select>
+
+   <button class="tab" onclick="assignDriver('${o.id}')">
+    Simpan Driver
+   </button>
+
+  `:""}
+
+  <label>Ubah Status</label>
+
+  <select id="status-${o.id}">
+
+   ${[
+    "Pesanan Diterima",
+    "Roti Disiapkan",
+    "Driver Menuju Lokasi",
+    "Pesanan Sampai",
+    "Selesai",
+    "Dibatalkan"
+   ].map(s=>`
+
+    <option ${o.status===s?"selected":""}>${s}</option>
+
+   `).join("")}
+
+  </select>
+
+  <button class="btn" onclick="changeOrderStatus('${o.id}')">
+   Update Status
+  </button>
+
+ </div>
+
+ `).join("")||"Belum ada pesanan.";
+
+}
+
+function assignDriver(id){
+
+ const o=orders.find(o=>o.id===id);
+
+ const driverId=+$("driver-"+id).value;
+
+ if(!drivers.some(d=>d.id===driverId)){
+  return alert("Driver tidak ditemukan.");
+ }
+
+ o.driverId=driverId;
+
+ save("kp_orders",orders);
+
+ alert("Driver berhasil ditugaskan.");
+
+}
+
+function changeOrderStatus(id){
+
+ const o=orders.find(o=>o.id===id);
+
+ const oldStatus=o.status;
+ const newStatus=$("status-"+id).value;
+
+ if(oldStatus==="Dibatalkan"&&newStatus==="Selesai"){
+  return alert("Pesanan yang dibatalkan tidak bisa diselesaikan.");
+ }
+
+ o.status=newStatus;
+
+ save("kp_orders",orders);
+
+ renderAdminOrders();
+ refreshAdmin();
+
+}
+
+// ==========================================
+// 16. KELOLA DRIVER
+// ==========================================
+
+function saveDriver(){
+
+ const nama=$("driverName").value.trim();
+ const hp=$("driverPhone").value.trim();
+ const plat=$("driverPlate").value.trim();
+
+ if(!nama||!hp||!plat){
+  return alert("Lengkapi data driver.");
+ }
+
+ const d={
+
+  id:editingDriver??Date.now(),
+
+  nama,
+
+  foto:$("driverPhoto").value.trim()||
+  "https://placehold.co/200x200?text=Driver",
+
+  hp,
+
+  plat,
+
+  rating:+$("driverRating").value||5
+
+ };
+
+ if(editingDriver){
+
+  const i=drivers.findIndex(x=>x.id===editingDriver);
+
+  drivers[i]=d;
+
+ }else{
+
+  drivers.push(d);
+
+ }
+
+ cancelDriverEdit();
+
+ renderDrivers();
+
+ alert("Data driver berhasil disimpan.");
+
+}
+
+function cancelDriverEdit(){
+
+ editingDriver=null;
+
+ [
+ "driverName",
+ "driverPhoto",
+ "driverPhone",
+ "driverPlate",
+ "driverRating"
+ ].forEach(id=>$(id).value="");
+
+}
+
+function editDriver(id){
+
+ const d=drivers.find(x=>x.id===id);
+
+ editingDriver=id;
+
+ $("driverName").value=d.nama;
+ $("driverPhoto").value=d.foto;
+ $("driverPhone").value=d.hp;
+ $("driverPlate").value=d.plat;
+ $("driverRating").value=d.rating;
+
+ window.scrollTo(0,0);
+
+}
+
+function deleteDriver(id){
+
+ if(confirm("Hapus driver?")){
+
+  const i=drivers.findIndex(d=>d.id===id);
+
+  if(i>=0)drivers.splice(i,1);
+
+  renderDrivers();
+
+ }
+
+}
+
+function renderDrivers(){
+
+ $("driverList").innerHTML=drivers.map(d=>`
+
+ <div class="card text-center">
+
+  <img
+   src="${photo(d.foto)}"
+   onerror="this.src='https://placehold.co/200x200'"
+   class="w-24 h-24 rounded-full mx-auto"
+  >
+
+  <h3 class="font-bold mt-2">${safe(d.nama)}</h3>
+
+  <p>${safe(d.hp)}</p>
+
+  <p>${safe(d.plat)}</p>
+
+  <p>⭐ ${d.rating}</p>
+
+  <button class="tab mt-2" onclick="editDriver(${d.id})">Edit</button>
+
+  <button class="tab mt-2" onclick="deleteDriver(${d.id})">Hapus</button>
+
+ </div>
+
+ `).join("");
+
+}
+
+// ==========================================
+// 17. KELOLA CUSTOMER
+// ==========================================
+
+function renderCustomers(){
+
+ $("customerList").innerHTML=customers.map(c=>`
+
+ <div class="card mb-3">
+
+  <b>${safe(c.nama)}</b>
+
+  <p>Email: ${safe(c.email)}</p>
+
+  <p>HP: ${safe(c.hp)}</p>
+
+  <p>Alamat: ${safe(c.alamat)}</p>
+
+ </div>
+
+ `).join("")||"Belum ada customer.";
+
+}
+
+// ==========================================
+// 18. TAMBAH PENGELUARAN
+// ==========================================
+
+function addExpense(){
+
+ const nama=$("expenseName").value.trim();
+ const nominal=+$("expenseAmount").value;
+
+ if(!nama||nominal<=0){
+  return alert("Isi keterangan dan nominal.");
+ }
+
+ expenses.push({
+
+  id:Date.now(),
+
+  nama,
+
+  nominal,
+
+  date:new Date().toISOString()
+
+ });
+
+ save("kp_expenses",expenses);
+
+ $("expenseName").value="";
+ $("expenseAmount").value="";
+
+ renderFinance();
+ refreshAdmin();
+
+}
+
+// ==========================================
+// 19. LAPORAN KEUANGAN
+// ==========================================
+
+function renderFinance(){
+
+ const today=new Date();
+
+ // Awal hari
+ const startToday=new Date(
+  today.getFullYear(),
+  today.getMonth(),
+  today.getDate()
+ );
+
+ // Awal minggu Senin
+ const startWeek=new Date(startToday);
+
+ const day=(startWeek.getDay()+6)%7;
+
+ startWeek.setDate(startWeek.getDate()-day);
+
+ // Awal bulan
+ const startMonth=new Date(
+  today.getFullYear(),
+  today.getMonth(),
+  1
+ );
+
+ // Awal tahun
+ const startYear=new Date(
+  today.getFullYear(),
+  0,
+  1
+ );
+
+ // Pesanan yang selesai
+ const completedOrders=orders.filter(
+  o=>o.status==="Selesai"
+ );
+
+ // Menghitung pemasukan
+ function totalIncome(start){
+
+  return completedOrders
+   .filter(o=>new Date(o.date)>=start)
+   .reduce((sum,o)=>sum+o.total,0);
+
+ }
+
+ const incomeToday=totalIncome(startToday);
+ const incomeWeek=totalIncome(startWeek);
+ const incomeMonth=totalIncome(startMonth);
+ const incomeYear=totalIncome(startYear);
+
+ // Total pemasukan dan pengeluaran
+ const income=completedOrders.reduce(
+  (sum,o)=>sum+o.total,0
+ );
+
+ const expense=expenses.reduce(
+  (sum,e)=>sum+e.nominal,0
+ );
+
+ const profit=income-expense;
+
+ // Ringkasan
+ $("income").textContent=rupiah(income);
+
+ $("expenseTotal").textContent=rupiah(expense);
+
+ $("profit").textContent=rupiah(profit);
+
+ // Penghasilan berdasarkan periode
+ $("incomePeriods").innerHTML=`
+
+ <div class="grid grid-cols-2 gap-3">
+
+  <div class="card bg-[#f8f2e9]">
+   <p class="text-sm">Penghasilan Hari Ini</p>
+   <h3 class="font-bold text-xl">${rupiah(incomeToday)}</h3>
+  </div>
+
+  <div class="card bg-[#f8f2e9]">
+   <p class="text-sm">Penghasilan Minggu Ini</p>
+   <h3 class="font-bold text-xl">${rupiah(incomeWeek)}</h3>
+  </div>
+
+  <div class="card bg-[#f8f2e9]">
+   <p class="text-sm">Penghasilan Bulan Ini</p>
+   <h3 class="font-bold text-xl">${rupiah(incomeMonth)}</h3>
+  </div>
+
+  <div class="card bg-[#f8f2e9]">
+   <p class="text-sm">Penghasilan Tahun Ini</p>
+   <h3 class="font-bold text-xl">${rupiah(incomeYear)}</h3>
+  </div>
+
+ </div>
+
+ `;
+
+ // Riwayat pemasukan
+ $("incomeList").innerHTML=completedOrders.map(o=>`
+
+ <div class="flex justify-between gap-2 border-b py-3">
+
+  <div>
+
+   <b>${safe(o.nama)}</b>
+
+   <p class="text-xs text-gray-500">
+    ${new Date(o.date).toLocaleString("id-ID")}
+   </p>
+
+   <p class="text-xs">${safe(o.id)}</p>
+
+  </div>
+
+  <b class="text-green-700">${rupiah(o.total)}</b>
+
+ </div>
+
+ `).join("")||"Belum ada pemasukan.";
+
+ // Grafik keuangan
+ const max=Math.max(income,expense,1);
+
+ $("financeChart").innerHTML=`
+
+ <div class="flex-1 text-center">
+
+  <div
+   class="bg-[#a67c52] mx-auto rounded-t-lg"
+   style="height:${income/max*130}px;width:55px">
+  </div>
+
+  <p class="text-xs mt-2">Pemasukan</p>
+
+  <b class="text-xs">${rupiah(income)}</b>
+
+ </div>
+
+ <div class="flex-1 text-center">
+
+  <div
+   class="bg-[#c5a78a] mx-auto rounded-t-lg"
+   style="height:${expense/max*130}px;width:55px">
+  </div>
+
+  <p class="text-xs mt-2">Pengeluaran</p>
+
+  <b class="text-xs">${rupiah(expense)}</b>
+
+ </div>
+
+ <div class="flex-1 text-center">
+
+  <div
+   class="bg-[#79543c] mx-auto rounded-t-lg"
+   style="height:${Math.max(0,profit)/max*130}px;width:55px">
+  </div>
+
+  <p class="text-xs mt-2">Laba Bersih</p>
+
+  <b class="text-xs">${rupiah(profit)}</b>
+
+ </div>
+
+ `;
+
+ // Riwayat pengeluaran
+ $("expenseList").innerHTML=expenses.map(e=>`
+
+ <div class="flex justify-between border-b py-2 gap-2">
+
+  <span>
+
+   ${safe(e.nama)}
+
+   <small class="block text-gray-500">
+    ${new Date(e.date).toLocaleDateString("id-ID")}
+   </small>
+
+  </span>
+
+  <b>${rupiah(e.nominal)}</b>
+
+ </div>
+
+ `).join("")||"Belum ada pengeluaran.";
+
+}
+
+</script>
+
+</body>
+</html>
